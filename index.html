@@ -907,6 +907,18 @@ function coverDraw(c, W, H, cover, title, fs){
   c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 8; c.fillText(title, W/2, H/2);
   c.shadowColor = 'transparent'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
 }
+function drawText(o){
+  const d = txDims(o), G = geo({x:o.x, y:o.y, w:d.w, h:d.h, r:o.r||0});
+  g.save(); g.translate(G.cx, G.cy); g.rotate((o.r||0) * Math.PI/180);
+  g.font = `${o.z}px "${o.f}", cursive`; g.fillStyle = o.c; g.textBaseline = 'top'; g.textAlign = 'left';
+  const lh = o.z * 1.25, al = o.al || 'l';
+  String(o.s).split('\n').forEach((l, i) => {
+    const lw = g.measureText(l).width;
+    const x = al === 'c' ? (d.w - lw)/2 : al === 'r' ? d.w - lw : 0;
+    g.fillText(l, x - d.w/2, i*lh - d.h/2);
+  });
+  g.restore();
+}
 function drawHandles(){
   const b = boxOf(sel), G = geo(b);
   g.save(); g.strokeStyle = '#4fb898'; g.lineWidth = 2/V.z; g.fillStyle = '#fff';
