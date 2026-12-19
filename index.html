@@ -635,7 +635,7 @@ function hitObj(o, x, y){
     return false;
   }
   if (o.t === 'sh' && o.k === 'line') return distSeg(x, y, o.x1, o.y1, o.x2, o.y2) < o.w/2 + tol;
-  if (o.t === 'st' || o.t === 'tx') {
+  if (o.t === 'st' || o.t === 'tx' || o.t === 'i') {
     const b = boxOf(o), cx = b.x+b.w/2, cy = b.y+b.h/2, th = -(b.r)*Math.PI/180, dx = x-cx, dy = y-cy;
     const lx = dx*Math.cos(th) - dy*Math.sin(th), ly = dx*Math.sin(th) + dy*Math.cos(th);
     return Math.abs(lx) <= b.w/2 + tol && Math.abs(ly) <= b.h/2 + tol;
@@ -696,7 +696,7 @@ function onDown(e){
   if (ptrs.size === 2 && cur.type === 'cv') { startPinch(); return; }
   if (ptrs.size > 1) return;
   const p = toW(e), B = board();
-  if ((tool === 'move' || tool === 'teks') && sel && (sel.t === 'st' || sel.t === 'tx')) {
+  if ((tool === 'move' || tool === 'teks') && sel && (sel.t === 'st' || sel.t === 'tx' || sel.t === 'i')) {
     const b = boxOf(sel), G = geo(b);
     if (dist(p, G.rot) < 18/V.z) { checkpoint(); drag = {m:'rot', o:sel, cx:G.cx, cy:G.cy}; render(); return; }
     if (dist(p, G.scl) < 18/V.z) { checkpoint(); drag = {m:'scl', o:sel, cx:G.cx, cy:G.cy, d0:dist(G.scl, {x:G.cx, y:G.cy}), w0s:sel.w, h0:sel.h, z0:sel.z}; render(); return; }
@@ -747,7 +747,7 @@ function onMove(e){
   else if (d.m === 'rot') { d.o.r = Math.atan2(p.x - d.cx, -(p.y - d.cy)) * 180 / Math.PI; }
   else if (d.m === 'scl') {
     const k = Math.max(.2, dist(p, {x:d.cx, y:d.cy}) / d.d0);
-    if (d.o.t === 'st') {
+    if (d.o.t === 'st' || d.o.t === 'i') {
       d.o.w = Math.max(20, d.w0s * k); d.o.h = d.h0 * (d.o.w / d.w0s);
       d.o.x = d.cx - d.o.w/2; d.o.y = d.cy - d.o.h/2;
     } else {
@@ -882,7 +882,7 @@ function obj(o){
   switch (o.t) {
     case 's': stroke(o); break;
     case 'sh': shape(o); break;
-    case 'i': { const im = imgOf(o.src); if (im.complete && im.naturalWidth) g.drawImage(im, o.x, o.y, o.w, o.h); break; }
+    case 'i': { const im = imgOf(o.src); if (im.complete && im.naturalWidth) { g.save(); g.translate(o.x + o.w/2, o.y + o.h/2); g.rotate((o.r||0) * Math.PI/180); g.drawImage(im, -o.w/2, -o.h/2, o.w, o.h); g.restore(); } break; }
     case 'st': stiker(o); break;
     case 'tx': drawText(o); break;
   }
@@ -963,7 +963,8 @@ function render(){
   else { const x0 = -V.x/V.z, y0 = -V.y/V.z; paper(g, x0, y0, x0 + W/V.z, y0 + H/V.z, cur.paper, false, cur.pc, cur.lc); }
   for (const o of cur.pages[pi].o) obj(o);
   if (nb) { g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; g.strokeRect(0, 0, PW, PH); }
-  if (sel && (sel.t === 'st' || sel.t === 'tx') && (tool === 'move' || tool === 'teks')) drawHandles();
+  if (sel && (sel.t === 'st' || sel.t === 'tx' || sel.t === 'i') && (tool === 'move' || tool === 'teks')) drawHandles();
+  drawSel();
   drawSel();
   g.globalAlpha = 1; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
 }
