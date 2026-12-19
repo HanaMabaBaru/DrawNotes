@@ -308,6 +308,7 @@ function refresh(){
 /* ---------- pengaturan ---------- */
 function applySet(){
   const [a, b] = THEMES[db.s.th] || THEMES.mint;
+  const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', a);
   const r = document.documentElement.style; r.setProperty('--acc', a); r.setProperty('--bg', b);
   document.body.style.background = db.s.bg === 'foto' && db.s.img ? `url(${db.s.img}) center/cover no-repeat`
     : db.s.bg === 'coret' ? `var(--bg) url("${DOODLE}")` : 'var(--bg)';
