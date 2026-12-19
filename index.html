@@ -215,7 +215,7 @@ const FONTS = ['Caveat','Kalam','Patrick Hand','Shadows Into Light','Dancing Scr
 const BRUSH = ['pena','spidol','pensil','kuas'];
 const BLBL = {pena:'Pena', spidol:'Spidol', pensil:'Pensil', kuas:'Kuas'};
 const BW = {pena:[2,1], spidol:[7,.45], pensil:[1.6,.7], kuas:[4.5,1]};
-const SHAPES = {line:['Garis','<path d="M4 20 20 4"/>'], rect:['Persegi','<rect x="4" y="6" width="16" height="12"/>'], ellipse:['Lingkaran','<ellipse cx="12" cy="12" r="8"/>']};
+const SHAPES = {line:['Garis','<path d="M4 20 20 4"/>'], rect:['Persegi','<rect x="4" y="6" width="16" height="12"/>'], rrect:['Rounded','<rect x="4" y="6" width="16" height="12" rx="4"/>'], ellipse:['Oval','<ellipse cx="12" cy="12" rx="9" ry="6"/>'], circle:['Lingkaran','<circle cx="12" cy="12" r="8"/>']};
 const I = {
   move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
   hand:'<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V3a1.5 1.5 0 0 1 3 0v8M14 11V5a1.5 1.5 0 0 1 3 0v8M17 9a1.5 1.5 0 0 1 3 0v4c0 4-3 7-7 7h-2c-3 0-5-2-6-5l-1-4a1.5 1.5 0 0 1 3-1l1 2"/>',
@@ -505,6 +505,7 @@ $('#bar').onclick = e => {
   else if (k === 'garis') { grp = grp === 'garis' ? null : 'garis'; tool = 'garis'; }
   else if (k === 'teks') { grp = null; tool = 'teks'; }
   else if (k === 'stiker') { grp = grp === 'stiker' ? null : 'stiker'; tool = 'stiker'; }
+  else if (k === 'hapus') { grp = grp === 'hapus' ? null : 'hapus'; tool = 'hapus'; }
   else { grp = null; tool = k; }
   if (tool !== 'move') { sel = null; msel = []; }
   ui();
@@ -526,7 +527,7 @@ function sizeRow(label, withHalus){
 }
 function renderPanel(){
   const pnl = $('#pnl');
-  const grpNow = grp || (sel && sel.t === 'tx' ? 'teks' : null);
+  const grpNow = grp || (sel && sel.t === 'tx' && tool === 'teks' ? 'teks' : null);
   if (!grpNow) { pnl.hidden = true; return; }
   pnl.hidden = false;
   pnl.style.bottom = $('#bar').offsetHeight + 'px';
@@ -539,10 +540,12 @@ function renderPanel(){
     h += colorRow() + sizeRow('Tebal', false);
   } else if (grpNow === 'teks') {
     h = `<div class="flist">${FONTS.map(f => `<button class="pf${font===f?' on':''}" data-f="${f}" style="font-family:'${f}',cursive">Contoh tulisan</button>`).join('')}</div>`;
-    if (sel && sel.t === 'tx') h = `<button class="pb" data-edit="1">${ICON('edit', 20)}<span>Edit teks</span></button>` + h;
+    if (sel && sel.t === 'tx' && tool === 'teks') h = `<button class="pb" data-edit="1">${ICON('edit', 20)}<span>Edit teks</span></button>` + h;
     h += alignRow() + colorRow() + sizeRow('Ukuran', false);
   } else if (grpNow === 'stiker') {
     h = SGRP.map(([nama, keys]) => `<div class="sec">${nama}</div><div class="sgrid">${keys.map(k => `<button class="ps${stkId===k?' on':''}" data-s="${k}"><img src="${srcOf(k)}" alt=""></button>`).join('')}</div>`).join('');
+  } else if (grpNow === 'hapus') {
+    h = [['sebagian','Sebagian'],['garis','Semua']].map(([k,l]) => `<button class="pb${erMode===k?' on':''}" data-er="${k}">${l}</button>`).join('') + sizeRow('Tebal', false);
   } else if (grpNow === 'kertas') {
     const keys = cur.type === 'nb' ? PAPER_NB : PAPER_CV;
     h = `<div class="sgrid">${keys.map(k => `<button class="ps${cur.paper===k?' on':''}" data-p="${k}" title="${PAP[k]}"><canvas width="72" height="90" data-pc="${k}"></canvas></button>`).join('')}</div>`;
@@ -553,6 +556,7 @@ function renderPanel(){
 }
 $('#pnl').onclick = e => {
   const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.er) { erMode = t.dataset.er; ui(); return; }
   if (t.dataset.edit) { openEditFor(sel); return; }
   if (t.dataset.b) tool = t.dataset.b;
   else if (t.dataset.sh) { shp = t.dataset.sh; tool = 'garis'; }
@@ -661,6 +665,7 @@ function alignRow(){
   return `<div class="sws" style="width:100%">${[['l','alignL'],['c','alignC'],['r','alignR']].map(([k,ic]) => `<button class="pb${(sel && sel.t==='tx' && (sel.al||'l')===k)?' on':''}" data-al="${k}">${ICON(ic, 22)}</button>`).join('')}</div>`;
 }
 let msel = [];
+let erMode = 'sebagian';
 function inPoly(x, y, pts){
   let inside = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
@@ -696,7 +701,7 @@ function onDown(e){
     if (dist(p, G.rot) < 18/V.z) { checkpoint(); drag = {m:'rot', o:sel, cx:G.cx, cy:G.cy}; render(); return; }
     if (dist(p, G.scl) < 18/V.z) { checkpoint(); drag = {m:'scl', o:sel, cx:G.cx, cy:G.cy, d0:dist(G.scl, {x:G.cx, y:G.cy}), w0s:sel.w, h0:sel.h, z0:sel.z}; render(); return; }
   }
-  if (tool === 'hapus') { checkpoint(); drag = {m:'erase'}; eraseAt(p); }
+  if (tool === 'hapus') { checkpoint(); drag = {m:'erase', lx0:p.x, ly0:p.y}; eraseAt(p); }
   else if (BRUSH.includes(tool)) { checkpoint(); const o = {t:'s', k:tool, c:col, w:sz, p:[[p.x,p.y]]}; B.push(o); drag = {m:'draw', o, lx:p.x, ly:p.y}; sel = null; msel = []; }
   else if (tool === 'garis') { checkpoint(); const o = {t:'sh', k:shp, c:col, w:sz, x1:p.x, y1:p.y, x2:p.x, y2:p.y}; B.push(o); drag = {m:'shape', o}; sel = null; msel = []; }
   else if (tool === 'move') {
@@ -711,7 +716,7 @@ function onDown(e){
   else if (tool === 'teks') {
     const o = [...B].reverse().find(o => (o.t === 'tx' || o.t === 'st' || o.t === 'i') && hitObj(o, p.x, p.y));
     if (o) { sel = o; msel = []; drag = {m:'move', o, lx:p.x, ly:p.y, needCp:true}; }
-    else { sel = null; msel = []; openText(e.clientX, e.clientY, {p}); }
+    else { sel = null; msel = []; drag = {m:'tap', sx:e.clientX, sy:e.clientY, p}; }
   }
   else if (tool === 'stiker') { placeSticker(); return; }
   render(); ui();
@@ -723,6 +728,7 @@ function onMove(e){
     V.z = nz; V.x = q.cx - pinch.wx * nz; V.y = q.cy - pinch.wy * nz; render(); return;
   }
   if (!drag) return;
+  if (drag && drag.m === 'tap') { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 10) drag = null; return; }
   const p = toW(e), d = drag;
   if (d.m === 'pan') { V.x = d.vx + e.clientX - d.sx; V.y = d.vy + e.clientY - d.sy; }
   else if (d.m === 'draw') {
@@ -730,7 +736,7 @@ function onMove(e){
     d.o.p.push([nx, ny]); d.lx = nx; d.ly = ny;
   }
   else if (d.m === 'shape') { d.o.x2 = p.x; d.o.y2 = p.y; }
-  else if (d.m === 'erase') eraseAt(p);
+  else if (d.m === 'erase') { const n = Math.max(1, Math.ceil(Math.hypot(p.x-d.lx0, p.y-d.ly0) / 4)); for (let k = 1; k <= n; k++) eraseAt({x: d.lx0 + (p.x-d.lx0)*k/n, y: d.ly0 + (p.y-d.ly0)*k/n}); d.lx0 = p.x; d.ly0 = p.y; }
   else if (d.m === 'move' || d.m === 'mmove') {
     if (d.needCp) { checkpoint(); d.needCp = false; }
     const dx = p.x - d.lx, dy = p.y - d.ly;
@@ -752,6 +758,7 @@ function onMove(e){
   render();
 }
 function endDrag(){
+  if (drag && drag.m === 'tap') { const t = drag; drag = null; openText(t.sx, t.sy, {p: t.p}); return; }
   if (drag && drag.m === 'lasso') {
     const pts = drag.pts;
     const picked = board().filter(o => { const b = bbox(o); return inPoly((b[0]+b[2])/2, (b[1]+b[3])/2, pts); });
@@ -812,10 +819,24 @@ function bbox(o){
 function hit(o, x, y, r){ const b = bbox(o); return x >= b[0]-r && x <= b[2]+r && y >= b[1]-r && y <= b[3]+r; }
 function eraseAt(p){
   const r = Math.max(6, sz * 2), B = board();
+  if (erMode === 'garis') {
+    for (let i = B.length-1; i >= 0; i--) {
+      const o = B[i];
+      if ((o.t === 's' || o.t === 'sh') && hitObj(o, p.x, p.y)) { B.splice(i, 1); if (sel === o) sel = null; }
+    }
+    return;
+  }
   for (let i = B.length-1; i >= 0; i--) {
     const o = B[i];
-    const near = o.t === 's' ? o.p.some(q => Math.hypot(q[0]-p.x, q[1]-p.y) < r + o.w/2) : hit(o, p.x, p.y, r);
-    if (near) { B.splice(i, 1); if (sel === o) sel = null; }
+    if (o.t !== 's' || !o.p.some(q => Math.hypot(q[0]-p.x, q[1]-p.y) < r)) continue;
+    const parts = []; let run = [];
+    for (const q of o.p) {
+      if (Math.hypot(q[0]-p.x, q[1]-p.y) >= r) run.push(q);
+      else { if (run.length) parts.push(run); run = []; }
+    }
+    if (run.length) parts.push(run);
+    B.splice(i, 1, ...parts.map(pp => ({...o, p: pp})));
+    if (sel === o) sel = null;
   }
 }
 function mv(o, dx, dy){
@@ -847,6 +868,8 @@ function shape(o){
   const x = Math.min(o.x1,o.x2), y = Math.min(o.y1,o.y2), w = Math.abs(o.x2-o.x1), h = Math.abs(o.y2-o.y1);
   if (o.k === 'line') { g.moveTo(o.x1, o.y1); g.lineTo(o.x2, o.y2); }
   else if (o.k === 'rect') g.rect(x, y, w, h);
+  else if (o.k === 'rrect') g.roundRect(x, y, w, h, Math.min(w, h) * 0.2);
+  else if (o.k === 'circle') { const sd = Math.max(w, h), sx = o.x2 >= o.x1 ? 1 : -1, sy = o.y2 >= o.y1 ? 1 : -1; g.arc(o.x1 + sx*sd/2, o.y1 + sy*sd/2, sd/2, 0, Math.PI*2); }
   else g.ellipse(x+w/2, y+h/2, w/2, h/2, 0, 0, Math.PI*2);
   g.stroke();
 }
