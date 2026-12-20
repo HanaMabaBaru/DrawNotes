@@ -769,7 +769,12 @@ function onMove(e){
     d.lx = p.x; d.ly = p.y;
   }
   else if (d.m === 'lasso') d.pts.push([p.x, p.y]);
-  else if (d.m === 'rot') { d.o.r = Math.atan2(p.x - d.cx, -(p.y - d.cy)) * 180 / Math.PI; }
+  else if (d.m === 'rot') {
+    let a = Math.atan2(p.x - d.cx, -(p.y - d.cy)) * 180 / Math.PI;
+    const near = Math.round(a / 90) * 90;
+    if (Math.abs(a - near) < 6) a = near;
+    d.o.r = a;
+  }
   else if (d.m === 'scl') {
     const k = Math.max(.2, dist(p, {x:d.cx, y:d.cy}) / d.d0);
     if (d.o.t === 'st' || d.o.t === 'i') {
