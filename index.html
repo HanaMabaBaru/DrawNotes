@@ -107,6 +107,11 @@ canvas.pv{border-radius:6px;box-shadow:0 6px 14px rgba(0,0,0,.15)}
 .pop{position:fixed;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 24px rgba(0,0,0,.18);padding:8px;width:210px;display:flex;flex-direction:column;gap:6px}
 .pop button{width:100%;padding:10px;font-size:15px;box-shadow:none}
 .pop .tt{font-size:16px;padding:6px 4px}
+#top{gap:4px;padding:6px;overflow-x:auto}
+#top .ibtn{width:36px;height:36px;border-radius:10px;flex:0 0 auto}
+#top #pnav{flex:0 0 auto}
+#pg{white-space:nowrap;font-size:13px}
+#etitle{flex:1 1 0;min-width:0}
 </style>
 </head>
 <body>
@@ -155,6 +160,7 @@ canvas.pv{border-radius:6px;box-shadow:0 6px 14px rgba(0,0,0,.15)}
       <span id="pg"></span>
       <button class="ibtn" id="nx" aria-label="Halaman berikutnya"></button>
       <button class="ibtn" id="ap" aria-label="Tambah halaman"></button>
+      <button class="ibtn" id="hpg" aria-label="Hapus halaman"></button>
     </div>
     <button class="ibtn" id="del" aria-label="Hapus elemen" hidden></button>
     <button class="ibtn" id="undo" aria-label="Urungkan"></button>
@@ -359,7 +365,7 @@ function renderNew(){
   $('#pvC').hidden = nType !== 'nb'; $('#covSec').hidden = nType !== 'nb';
   if (!(nType === 'nb' ? PAPER_NB : PAPER_CV).includes(nPaper)) nPaper = 'grid';
   $('#papOpts').innerHTML = (nType === 'nb' ? PAPER_NB : PAPER_CV).map(k => `<button class="opt${k===nPaper?' on':''}" data-p="${k}"><canvas width="72" height="90" data-pc="${k}"></canvas>${PAP[k]}</button>`).join('');
-  $('#pcRow').innerHTML = nPaper === 'kusut' ? '' : `<small>Warna kertas</small><div class="sws">${PCOL.map(c => `<button class="sw${c===nPc?' sel':''}" data-pcol="${c}" style="background:${c}"></button>`).join('')}</div><small>Warna garis</small><div class="sws">${LCOL.map(c => `<button class="sw${c===nLc?' sel':''}" data-lcol="${c}" style="background:${c}"></button>`).join('')}</div>`;
+  $('#pcRow').innerHTML = `<small>Warna kertas</small><div class="sws">${PCOL.map(c => `<button class="sw${c===nPc?' sel':''}" data-pcol="${c}" style="background:${c}"></button>`).join('')}</div><small>Warna garis</small><div class="sws">${LCOL.map(c => `<button class="sw${c===nLc?' sel':''}" data-lcol="${c}" style="background:${c}"></button>`).join('')}</div>`;
   document.querySelectorAll('[data-pc]').forEach(c => paperThumb(c, c.dataset.pc, nPc, nLc));
   $('#covSw').innerHTML = COVERS.map(c => `<button class="sw${c===nCover?' sel':''}" data-c="${c}" style="background:${c}"></button>`).join('');
   drawPreview();
@@ -398,13 +404,13 @@ $('#mk').onclick = () => {
 // sp: -1 = sampul depan (kanan), 0,2,4.. = dua halaman, n = sampul belakang (kiri)
 function padPages(it){ if (it.type === 'nb') while (it.pages.length < 2 || it.pages.length % 2) it.pages.push({o:[]}); }
 let busy = false;
-function contentL(s){ const n = cur.pages.length; if (s < 0) return null; if (s >= n) return {cover:true, title:''}; return {page:cur.pages[s]}; }
+function contentL(s){ const n = cur.pages.length; if (s < 0) return null; if (s >= n) return {cover:true, title:'', back:true}; return {page:cur.pages[s]}; }
 function contentR(s){ const n = cur.pages.length; if (s < 0) return {cover:true, title:cur.title}; if (s >= n) return null; return {page:cur.pages[s+1]}; }
 function paintC(c, content, W){
   const H = Math.round(W * PH / PW); c.width = W; c.height = H;
   const x = c.getContext('2d'); x.setTransform(W/PW, 0, 0, W/PW, 0, 0);
   const prev = g; g = x;
-  if (content.cover) coverDraw(x, PW, PH, cur.cover, content.title, 72);
+  if (content.cover) coverDraw(x, PW, PH, cur.cover, content.title, 72, content.back);
   else { paper(x, 0, 0, PW, PH, cur.paper, true, cur.pc, cur.lc); for (const o of content.page.o) obj(o); }
   g = prev;
 }
@@ -430,7 +436,7 @@ function drawSpread(){
   const n = cur.pages.length;
   drawSide($('#pgL'), $('#cL'), contentL(sp));
   drawSide($('#pgR'), $('#cR'), contentR(sp));
-  $('#bpg').textContent = sp < 0 ? 'Sampul' : sp >= n ? 'Sampul belakang' : `${sp+1}–${sp+2} / ${n}`;
+  $('#bpg').textContent = sp < 0 ? 'Sampul' : sp >= n ? 'Sampul' : `${sp+1}–${sp+2} / ${n}`;
   $('#bprev').disabled = sp < 0 || busy; $('#bnext').disabled = sp >= n || busy;
 }
 function flip(d){
@@ -442,9 +448,10 @@ function flip(d){
   busy = true;
   const fwd = d > 0;
   const front = snap(fwd ? contentR(sp) : contentL(sp));
-  const back = snap(fwd ? contentL(t) : contentR(t));
+  const backC = fwd ? contentL(t) : contentR(t);
+  const back = snap(backC);
   drawSide($('#pgL'), $('#cL'), fwd ? contentL(sp) : contentL(t));
-  drawSide($('#pgR'), $('#cR'), fwd ? contentR(t) : contentR(sp));
+  drawSide($('#pgR'), $('#cR'), fwd ? contentR(t) : (sp >= n ? null : contentR(sp)));
   const spread = $('.spread'), sr = spread.getBoundingClientRect();
   const rr = (fwd ? $('#pgR') : $('#pgL')).getBoundingClientRect();
   const leaf = document.createElement('div');
@@ -491,6 +498,23 @@ function updPg(){
 $('#pv').onclick = () => { if (pi > 0) { pi--; sel = null; updPg(); render(); ui(); } };
 $('#nx').onclick = () => { if (pi < cur.pages.length - 1) { pi++; sel = null; updPg(); render(); ui(); } };
 $('#ap').onclick = () => { cur.pages.push({o:[]}, {o:[]}); save(); pi = cur.pages.length - 2; sel = null; updPg(); render(); ui(); };
+$('#hpg').innerHTML = ICON('trash');
+$('#hpg').onclick = () => {
+  const btn = $('#hpg');
+  if (cur.pages.length <= 2) { toast('Notebook harus punya minimal satu lembar'); return; }
+  if (!btn.dataset.s) {
+    btn.dataset.s = 1; btn.classList.add('on');
+    setTimeout(() => { delete btn.dataset.s; btn.classList.remove('on'); }, 3000);
+    toast('Tekan sekali lagi untuk menghapus lembar ini');
+    return;
+  }
+  delete btn.dataset.s; btn.classList.remove('on');
+  checkpoint();
+  const start = pi - (pi % 2);
+  cur.pages.splice(start, 2);
+  pi = Math.min(start, cur.pages.length - 1);
+  sel = null; save(); updPg(); render(); ui();
+};
 $('#back').onclick = () => { save(); sel = null; if (cur.type === 'nb') openBook(cur, pi); else home(); };
 $('#kbtn').onclick = () => { grp = grp === 'kertas' ? null : 'kertas'; ui(); };
 function renderBar(){
@@ -550,7 +574,7 @@ function renderPanel(){
   } else if (grpNow === 'kertas') {
     const keys = cur.type === 'nb' ? PAPER_NB : PAPER_CV;
     h = `<div class="sgrid">${keys.map(k => `<button class="ps${cur.paper===k?' on':''}" data-p="${k}" title="${PAP[k]}"><canvas width="72" height="90" data-pc="${k}"></canvas></button>`).join('')}</div>`;
-    if (cur.paper !== 'kusut') h += `<small style="width:100%">Warna kertas</small><div class="sws" style="width:100%">${PCOL.map(c => `<button class="sw${cur.pc===c?' sel':''}" data-pcol="${c}" style="background:${c}"></button>`).join('')}</div><small style="width:100%">Warna garis</small><div class="sws" style="width:100%">${LCOL.map(c => `<button class="sw${cur.lc===c?' sel':''}" data-lcol="${c}" style="background:${c}"></button>`).join('')}</div>`;
+    h += `<small style="width:100%">Warna kertas</small><div class="sws" style="width:100%">${PCOL.map(c => `<button class="sw${cur.pc===c?' sel':''}" data-pcol="${c}" style="background:${c}"></button>`).join('')}</div><small style="width:100%">Warna garis</small><div class="sws" style="width:100%">${LCOL.map(c => `<button class="sw${cur.lc===c?' sel':''}" data-lcol="${c}" style="background:${c}"></button>`).join('')}</div>`;
   }
   pnl.innerHTML = h;
   pnl.querySelectorAll('[data-pc]').forEach(c => paperThumb(c, c.dataset.pc, cur.pc, cur.lc));
@@ -898,6 +922,7 @@ function paper(c, x0, y0, x1, y1, s, nb, pc, lc){
       c.fillStyle = pat;
     } else c.fillStyle = '#ece8df';
     c.fillRect(x0, y0, x1-x0, y1-y0);
+    if (pc && pc !== '#fdfcf8' && pc !== '#ffffff') { c.globalCompositeOperation = 'multiply'; c.fillStyle = pc; c.fillRect(x0, y0, x1-x0, y1-y0); c.globalCompositeOperation = 'source-over'; }
     if (nb) { c.strokeStyle = 'rgba(90,90,90,.25)'; c.lineWidth = 4; c.strokeRect(x0, y0, x1-x0, y1-y0); }
     return;
   }
@@ -921,12 +946,12 @@ function paper(c, x0, y0, x1, y1, s, nb, pc, lc){
     }
   }
 }
-function coverDraw(c, W, H, cover, title, fs){
+function coverDraw(c, W, H, cover, title, fs, back){
   if (cover && cover.startsWith('data:')) {
     const im = imgOf(cover);
     if (im.complete && im.naturalWidth) c.drawImage(im, 0, 0, W, H); else { c.fillStyle = '#ccdddd'; c.fillRect(0, 0, W, H); }
   } else { c.fillStyle = cover || COVERS[0]; c.fillRect(0, 0, W, H); }
-  c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(0, 0, W*.05, H);
+  c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(back ? W*.95 : 0, 0, W*.05, H);
   c.fillStyle = '#fff'; c.font = `${fs}px 'Caveat', cursive`; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 8; c.fillText(title, W/2, H/2);
   c.shadowColor = 'transparent'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
