@@ -10,7 +10,7 @@
 <title>DrawNotes</title>
 <meta name="claude:search" content="DrawNotes: aplikasi catatan offline dengan buku dua halaman yang bisa dibalik dan kanvas tak terbatas, kuas, penggaris, stiker, dan teks dengan berbagai font tulisan tangan.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@400;700&family=Caveat:wght@400;700&family=Kalam:wght@400;700&family=Patrick+Hand&family=Shadows+Into+Light&family=Dancing+Script:wght@400;700&family=Indie+Flower&family=Architects+Daughter&family=Gochi+Hand&family=Sriracha&family=Reenie+Beanie&family=Jenna+Sue&family=Londrina+Solid&family=Amatic+SC&family=Pacifico&family=Lobster+Two:wght@400;700&family=Sue+Ellen+Francisco&family=Amsterdam+One&family=Permanent+Marker&family=Just+Another+Hand&family=Over+the+Rainbow&family=Schoolbell&family=More+Sugar&family=Special+Elite&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@400;700&family=Caveat:wght@400;700&family=Kalam:wght@400;700&family=Patrick+Hand&family=Shadows+Into+Light&family=Dancing+Script:wght@400;700&family=Indie+Flower&family=Architects+Daughter&family=Gochi+Hand&family=Sriracha&family=Reenie+Beanie&family=family=Londrina+Solid&family=Amatic+SC&family=Pacifico&family=Lobster+Two:wght@400;700&family=Sue+Ellen+Francisco&family=family=Permanent+Marker&family=Just+Another+Hand&family=Over+the+Rainbow&family=Schoolbell&family=family=Special+Elite&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--acc:#4fb898;--bg:#d9efe6;--ink:#3d5a50;--line:#cde5dc;color-scheme:light}
 *{box-sizing:border-box}
@@ -273,7 +273,7 @@ const KUS = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUEBAQEAwUE
 const COVERS = ['#7fb3d5','#4fb898','#f2a38a','#f0b857','#b9a3e3','#e88ba6','#c8945a','#3d5a50'];
 const COLS = ['#2b2622','#4fb898','#5b9fd0','#f08f72','#e9a93a','#9d86d6','#e0708a','#c8945a','#ffffff','#ff3b3b','#7ee07e','#ffe600'];
 const THEMES = {biru:['#5b9fd0','#e4f0f9'], mint:['#4fb898','#d9efe6'], peach:['#f08f72','#fbe6dd'], kuning:['#e9a93a','#fdf1d6'], ungu:['#9d86d6','#ece6f8'], merah:['#e0708a','#fbe3ea']};
-const FONTS = ['Caveat','Kalam','Patrick Hand','Shadows Into Light','Dancing Script','Indie Flower','Architects Daughter','Gochi Hand','Sriracha','Reenie Beanie','Jenna Sue','Londrina Solid','Amatic SC','Pacifico','Lobster Two','Sue Ellen Francisco','Amsterdam One','Permanent Marker','Just Another Hand','Over the Rainbow','Schoolbell','More Sugar','Special Elite'];
+const FONTS = ['Caveat','Kalam','Patrick Hand','Shadows Into Light','Dancing Script','Indie Flower','Architects Daughter','Gochi Hand','Sriracha','Reenie Beanie','Londrina Solid','Amatic SC','Pacifico','Lobster Two','Sue Ellen Francisco','Permanent Marker','Just Another Hand','Over the Rainbow','Schoolbell','Special Elite'];
 const BRUSH = ['pena','spidol','pensil','kuas','krayon','wcEdge','wcSpread'];
 const BLBL = {pena:'Pena', spidol:'Spidol', pensil:'Pensil', kuas:'Old pen', krayon:'Krayon', wcEdge:'Watercolor', wcSpread:'Airbrush'};
 const BW = {pena:[2,1], spidol:[7,.45], pensil:[1.6,.7], kuas:[4.5,1], krayon:[3,1], wcEdge:[6,.35], wcSpread:[7,.3]};
@@ -646,7 +646,8 @@ function renderPanel(){
     h += colorRow() + sizeRow('Tebal', false);
   } else if (grpNow === 'teks') {
     const editBtn = (sel && sel.t === 'tx' && tool === 'teks') ? `<button class="pb" data-edit="1">${ICON('edit', 20)}<span>Edit teks</span></button>` : '';
-    h = `<div class="prow">${editBtn}<button class="pb" data-fopen="1" style="font-family:'${font}',cursive">${font}</button></div>`;
+    const cf = (sel && sel.t === 'tx' && sel.f) || font;
+    h = `<div class="prow">${editBtn}<button class="pb" data-fopen="1" style="font-family:'${cf}',cursive">${cf}</button></div>`;
     h += alignRow() + colorRow() + sizeRow('Ukuran', false);
   } else if (grpNow === 'stiker') {
     h = `<div class="stabs">${SGRP.map(([nama], i) => `<button class="stab${stSec===i?' on':''}" data-sec="${i}">${nama}</button>`).join('')}</div><div class="sbody"><div class="sgrid">${(SGRP[stSec] || SGRP[0])[1].map(k => `<button class="ps${stkId===k?' on':''}" data-s="${k}"><img src="${srcOf(k)}" alt=""></button>`).join('')}</div></div>`;
@@ -667,7 +668,8 @@ function renderPanel(){
   pnl.querySelectorAll('[data-pc]').forEach(c => paperThumb(c, c.dataset.pc, cur.pc, cur.lc));
 }
 function openFontPick(){
-  $('#flist').innerHTML = FONTS.map(f => `<button class="pf${font===f?' on':''}" data-f="${f}" style="font-family:'${f}',cursive">${f}</button>`).join('');
+  const cf = (sel && sel.t === 'tx' && sel.f) || font;
+  $('#flist').innerHTML = FONTS.map(f => `<button class="pf${cf===f?' on':''}" data-f="${f}" style="font-family:'${f}',cursive">${f}</button>`).join('');
   $('#fpick').hidden = false;
 }
 $('#fpick').onclick = e => {
