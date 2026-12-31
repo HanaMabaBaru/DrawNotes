@@ -112,7 +112,7 @@ canvas.pv{border-radius:6px;box-shadow:0 6px 14px rgba(0,0,0,.15)}
 #top #pnav{flex:0 0 auto}
 #pg{white-space:nowrap;font-size:13px}
 #etitle{flex:1 1 0;min-width:0}
-.fdel{position:absolute;width:34px;height:34px;border-radius:50%;padding:0;background:#fff;border:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;z-index:5}
+.fdel{position:absolute;width:34px;height:34px;border-radius:50%;padding:0;background:#fff;border:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;z-index:3}
 #etitle{display:none}
 #pnav{display:flex;align-items:center;gap:8px;padding:6px 8px;background:#f7f4ec;border-bottom:1px solid var(--line)}
 #pnav .ibtn{width:36px;height:36px;border-radius:10px}
@@ -741,7 +741,7 @@ function geo(b){
 const stageEl = $('#stage');
 stageEl.style.touchAction = 'none';
 let hist = {past:[], future:[]};
-const ptrs = new Map(); let pinch = null;
+const ptrs = new Map(); let pinch = null; let pdSnap = null, pdHist = null;
 function checkpoint(){ if (!cur) return; hist.past.push(structuredClone(cur.pages)); if (hist.past.length > 40) hist.past.shift(); hist.lf = hist.future; hist.future = []; updHist(); }
 function applySnap(snap){ endDrag(); pinch = null; ptrs.clear(); msel = []; cur.pages = snap; if (pi >= cur.pages.length) pi = cur.pages.length - 1; sel = null; save(); render(); updPg(); }
 function undo(){ if (tp) finishText(); if (!hist.past.length) return; const now = structuredClone(cur.pages); applySnap(hist.past.pop()); hist.future.push(now); updHist(); }
@@ -801,6 +801,11 @@ function startPinch(){
   if (drag && (drag.m === 'draw' || drag.m === 'shape')) {
     const B = board(), k = B.indexOf(drag.o); if (k >= 0) B.splice(k, 1);
     hist.past.pop(); if (hist.lf) { hist.future = hist.lf; hist.lf = null; } updHist();
+  }
+  if (pdSnap && cur) {
+    cur.pages[pi].o = pdSnap; pdSnap = null;
+    if (pdHist) { if (hist.past.length > pdHist.n) hist.past.length = pdHist.n; hist.future = pdHist.fut; pdHist = null; }
+    sel = null; msel = []; updHist();
   }
   drag = null;
   const q = pinchInfo();
@@ -866,6 +871,8 @@ function onDown(e){
   stageEl.setPointerCapture(e.pointerId);
   if (ptrs.size === 2) { startPinch(); return; }
   if (ptrs.size > 1) return;
+  pdSnap = (cur && (tool === 'move' || tool === 'hapus' || tool === 'stiker' || tool === 'teks')) ? structuredClone(board()) : null;
+  pdHist = {n: hist.past.length, fut: hist.future};
   const p = toW(e), B = board();
   if ((tool === 'move' || tool === 'teks' || tool === 'stiker') && sel && (sel.t === 'st' || sel.t === 'tx' || sel.t === 'i')) {
     const b = boxOf(sel), G = geo(b);
