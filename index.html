@@ -10,7 +10,7 @@
 <title>DrawNotes</title>
 <meta name="claude:search" content="DrawNotes: aplikasi catatan offline dengan buku dua halaman yang bisa dibalik dan kanvas tak terbatas, kuas, penggaris, stiker, dan teks dengan berbagai font tulisan tangan.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@400;700&family=Caveat:wght@400;700&family=Kalam:wght@400;700&family=Patrick+Hand&family=Shadows+Into+Light&family=Dancing+Script:wght@400;700&family=Indie+Flower&family=Architects+Daughter&family=Gochi+Hand&family=Sriracha&family=Reenie+Beanie&family=family=Londrina+Solid&family=Amatic+SC&family=Pacifico&family=Lobster+Two:wght@400;700&family=Sue+Ellen+Francisco&family=family=Permanent+Marker&family=Just+Another+Hand&family=Over+the+Rainbow&family=Schoolbell&family=family=Special+Elite&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@400;700&family=Caveat:wght@400;700&family=Kalam:wght@400;700&family=Patrick+Hand&family=Shadows+Into+Light&family=Dancing+Script:wght@400;700&family=Indie+Flower&family=Architects+Daughter&family=Gochi+Hand&family=Sriracha&family=Reenie+Beanie&family=Londrina+Solid&family=Amatic+SC&family=Pacifico&family=Lobster+Two:wght@400;700&family=Sue+Ellen+Francisco&family=Permanent+Marker&family=Just+Another+Hand&family=Over+the+Rainbow&family=Schoolbell&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--acc:#4fb898;--bg:#d9efe6;--ink:#3d5a50;--line:#cde5dc;color-scheme:light}
 *{box-sizing:border-box}
@@ -358,9 +358,14 @@ async function idbGet(){ const d = await idbOpen(); return new Promise((res, rej
 let saveT = null;
 function flushSave(){ clearTimeout(saveT); saveT = null; idbPut(db).catch(() => { try { localStorage.setItem('drawnotes4', JSON.stringify(db)); } catch (e) { toast('Gagal menyimpan. Coba lagi.'); } }); }
 function save(){ clearTimeout(saveT); saveT = setTimeout(flushSave, 200); }
+function migrateFonts(){
+  const alias = {'Jenna Sue':'Dancing Script', 'Amsterdam One':'Dancing Script', 'More Sugar':'Dancing Script'};
+  for (const it of (db.items || [])) for (const pg of (it.pages || [])) for (const o of (pg.o || [])) if (o.t === 'tx' && alias[o.f]) o.f = alias[o.f];
+  for (const k of Object.keys(alias)) if (font === k) font = alias[k];
+}
 async function loadDb(){
-  try { const v = await idbGet(); if (v) { db = v; return; } } catch (e) {}
-  try { const j = localStorage.getItem('drawnotes4'); if (j) db = JSON.parse(j); } catch (e) {}
+  try { const v = await idbGet(); if (v) { db = v; migrateFonts(); return; } } catch (e) {}
+  try { const j = localStorage.getItem('drawnotes4'); if (j) { db = JSON.parse(j); migrateFonts(); } } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
 function esc(s){ return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -646,8 +651,8 @@ function renderPanel(){
     h += colorRow() + sizeRow('Tebal', false);
   } else if (grpNow === 'teks') {
     const editBtn = (sel && sel.t === 'tx' && tool === 'teks') ? `<button class="pb" data-edit="1">${ICON('edit', 20)}<span>Edit teks</span></button>` : '';
-    const cf = (sel && sel.t === 'tx' && sel.f) || font;
-    h = `<div class="prow">${editBtn}<button class="pb" data-fopen="1" style="font-family:'${cf}',cursive">${cf}</button></div>`;
+    if (sel && sel.t === 'tx') font = sel.f;
+    h = `<div class="prow">${editBtn}<button class="pb" data-fopen="1" style="font-family:'${font}',cursive">${font}</button></div>`;
     h += alignRow() + colorRow() + sizeRow('Ukuran', false);
   } else if (grpNow === 'stiker') {
     h = `<div class="stabs">${SGRP.map(([nama], i) => `<button class="stab${stSec===i?' on':''}" data-sec="${i}">${nama}</button>`).join('')}</div><div class="sbody"><div class="sgrid">${(SGRP[stSec] || SGRP[0])[1].map(k => `<button class="ps${stkId===k?' on':''}" data-s="${k}"><img src="${srcOf(k)}" alt=""></button>`).join('')}</div></div>`;
@@ -668,8 +673,7 @@ function renderPanel(){
   pnl.querySelectorAll('[data-pc]').forEach(c => paperThumb(c, c.dataset.pc, cur.pc, cur.lc));
 }
 function openFontPick(){
-  const cf = (sel && sel.t === 'tx' && sel.f) || font;
-  $('#flist').innerHTML = FONTS.map(f => `<button class="pf${cf===f?' on':''}" data-f="${f}" style="font-family:'${f}',cursive">${f}</button>`).join('');
+  $('#flist').innerHTML = FONTS.map(f => `<button class="pf${font===f?' on':''}" data-f="${f}" style="font-family:'${f}',cursive">${f}</button>`).join('');
   $('#fpick').hidden = false;
 }
 $('#fpick').onclick = e => {
