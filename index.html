@@ -628,7 +628,7 @@ function ui(){
   });
   $('#kbtn').classList.toggle('on', grp === 'kertas');
   $('#del').hidden = !(sel || msel.length);
-  $('#zf').hidden = $('#zb').hidden = true;
+  $('#zf').hidden = $('#zb').hidden = tool !== 'move' || !((sel && sel.t !== 's' && sel.id !== 'RL') || msel.filter(o => o.id !== 'RL').length > 1);
   cv.style.cursor = tool === 'hand' ? 'grab' : tool === 'teks' ? 'text' : 'crosshair';
   renderPanel();
 }
@@ -758,8 +758,8 @@ function updHist(){ $('#undo').disabled = !hist.past.length; $('#redo').disabled
 $('#undo').innerHTML = ICON('undo'); $('#redo').innerHTML = ICON('redo');
 $('#undo').onclick = () => { try { undo(); } catch (e) { toast('Error: ' + e.message); } }; $('#redo').onclick = () => { try { redo(); } catch (e) { toast('Error: ' + e.message); } };
 $('#del').innerHTML = ICON('trash'); $('#zf').innerHTML = ICON('up'); $('#zb').innerHTML = ICON('down');
-$('#zf').onclick = () => { if (!cur) return; if (sel && sel.t !== 's') { checkpoint(); const A = [...board()], k = A.indexOf(sel); if (k >= 0 && k < A.length - 1) { [A[k], A[k+1]] = [A[k+1], A[k]]; cur.pages[pi].o = A; } save(); render(); ui(); return; } const items = msel.length > 1 ? msel : []; if (!items.length) return; checkpoint(); const rest = board().filter(o => !items.includes(o)); cur.pages[pi].o = [...rest, ...items]; sel = null; msel = []; save(); render(); ui(); };
-$('#zb').onclick = () => { if (!cur) return; if (sel && sel.t !== 's') { checkpoint(); const A = [...board()], k = A.indexOf(sel); if (k > 0) { [A[k], A[k-1]] = [A[k-1], A[k]]; cur.pages[pi].o = A; } save(); render(); ui(); return; } const items = msel.length > 1 ? msel : []; if (!items.length) return; checkpoint(); const rest = board().filter(o => !items.includes(o)); cur.pages[pi].o = [...items, ...rest]; sel = null; msel = []; save(); render(); ui(); };
+$('#zf').onclick = () => { if (!cur) return; if (sel && sel.t !== 's' && sel.id !== 'RL') { checkpoint(); const A = [...board()], k = A.indexOf(sel); if (k >= 0 && k < A.length - 1) { [A[k], A[k+1]] = [A[k+1], A[k]]; cur.pages[pi].o = A; } save(); render(); ui(); return; } const items = msel.length > 1 ? msel.filter(o => o.id !== 'RL') : []; if (!items.length) return; checkpoint(); const rest = board().filter(o => !items.includes(o)); cur.pages[pi].o = [...rest, ...items]; sel = null; msel = []; save(); render(); ui(); };
+$('#zb').onclick = () => { if (!cur) return; if (sel && sel.t !== 's' && sel.id !== 'RL') { checkpoint(); const A = [...board()], k = A.indexOf(sel); if (k > 0) { [A[k], A[k-1]] = [A[k-1], A[k]]; cur.pages[pi].o = A; } save(); render(); ui(); return; } const items = msel.length > 1 ? msel.filter(o => o.id !== 'RL') : []; if (!items.length) return; checkpoint(); const rest = board().filter(o => !items.includes(o)); cur.pages[pi].o = [...items, ...rest]; sel = null; msel = []; save(); render(); ui(); };
 $('#del').onclick = () => { if (!cur || !(sel || msel.length)) return; checkpoint(); const B = board(), rm = sel ? [sel] : msel; cur.pages[pi].o = B.filter(o => !rm.includes(o)); sel = null; msel = []; save(); render(); ui(); };
 function pinchInfo(){
   const r = stageEl.getBoundingClientRect(), [a, b] = [...ptrs.values()];
@@ -859,7 +859,7 @@ function positionDel(){
   $('#del').style.left = L + 'px'; $('#del').style.top = T(0) + 'px';
   $('#zf').style.left = L + 'px'; $('#zf').style.top = T(-44) + 'px';
   $('#zb').style.left = L + 'px'; $('#zb').style.top = T(44) + 'px';
-  $('#zf').hidden = $('#zb').hidden = true;
+  $('#zf').hidden = $('#zb').hidden = tool !== 'move' || !((sel && sel.t !== 's' && sel.id !== 'RL') || msel.filter(o => o.id !== 'RL').length > 1);
 }
 function drawSel(){
   if (!msel.length && !(drag && drag.m === 'lasso')) return;
